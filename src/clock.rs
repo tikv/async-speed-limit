@@ -4,6 +4,10 @@
 
 #[cfg(feature = "standard-clock")]
 use futures_timer::Delay;
+#[cfg(not(target_has_atomic = "64"))]
+use portable_atomic::AtomicU64;
+#[cfg(target_has_atomic = "64")]
+use std::sync::atomic::AtomicU64;
 #[cfg(feature = "standard-clock")]
 use std::time::Instant;
 use std::{
@@ -14,10 +18,7 @@ use std::{
     mem,
     ops::{Add, Sub},
     pin::Pin,
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        Arc, Mutex,
-    },
+    sync::{atomic::Ordering, Arc, Mutex},
     task::{Context, Poll, Waker},
     time::Duration,
 };
@@ -252,6 +253,11 @@ mod tests {
         let t3 = clock.now();
         assert_eq!(t3, Nanoseconds(1_000_000_007));
         assert_eq!(t3 - t2, Duration::from_nanos(7));
+
+        // The shared timestamp must retain all 64 bits even on 32-bit targets.
+        let t4 = Nanoseconds(u64::MAX);
+        clock.clone().set_time(t4);
+        assert_eq!(clock.now(), t4);
     }
 
     #[test]
