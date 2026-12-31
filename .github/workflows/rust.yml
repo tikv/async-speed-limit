@@ -8,6 +8,9 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,18 +20,18 @@ jobs:
       matrix:
         rustup:
           - toolchain: stable
-            components: "clippy, rustfmt"
+            components: "clippy,rustfmt"
           - toolchain: nightly
             components: ""
     steps:
-    - uses: actions/checkout@v2
-    - uses: actions-rs/toolchain@v1
-      name: Install Rust
-      with:
-        toolchain: ${{ matrix.rustup.toolchain }}
-        profile: minimal
-        components: ${{ matrix.rustup.components }}
-        default: true
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Rust
+      env:
+        RUST_TOOLCHAIN: ${{ matrix.rustup.toolchain }}
+        RUST_COMPONENTS: ${{ matrix.rustup.components }}
+      run: |
+        rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --default \
+          ${RUST_COMPONENTS:+--component "$RUST_COMPONENTS"}
     - name: Clippy
       run: cargo clippy
       if: contains(matrix.rustup.components, 'clippy')
